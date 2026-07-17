@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Quiz - Digital Hero</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins', sans-serif;}
+  body{
+    display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px;
+    background: linear-gradient(135deg, #B8860B 0%, #DAA520 50%, #8B6914 100%);
+    overflow: hidden;
+  }
+  body::before{
+    content: '';
+    position: absolute;
+    width: 100%; height: 100%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: moveDots 20s linear infinite;
+  }
+  @keyframes moveDots { from {background-position: 0 0} to {background-position: 200px 200px} }
+.container{
+    position: relative; z-index: 1;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(10px);
+    border: 2px solid #FFD700;
+    border-radius:24px;
+    box-shadow:0 0 40px rgba(0, 0, 0, 0.8);
+    padding:35px;
+    max-width:650px;
+    width:100%;
+    color:#FFFFFF;
+  }
+  h1{text-align:center;color:#FFD700;margin-bottom:15px;font-size:34px;font-weight:700}
+.hide{display:none}
+.btn{
+    background: linear-gradient(90deg, #DAA520 0%, #FFD700 100%);
+    color:#000;border:none;padding:16px 20px;border-radius:14px;cursor:pointer;
+    font-size:18px;font-weight:700;width:100%;margin-top:15px;
+    transition:all 0.3s;box-shadow:0 4px 15px rgba(218, 165, 32, 0.5);
+  }
+.btn:hover{
+    transform: translateY(-3px);
+    box-shadow:0 6px 25px rgba(255, 215, 0, 0.8);
+  }
+.option{
+    background: rgba(50, 50, 50, 0.8);
+    color:#FFFFFF;padding:18px;border-radius:14px;margin:14px 0;cursor:pointer;
+    border:1px solid #555;transition:all 0.3s;font-size:17px;font-weight:500;
+  }
+.option:hover{
+    background: rgba(80, 80, 80, 0.9);
+    transform: translateX(8px);
+    border-color: #FFD700;
+  }
+.option.correct{
+    background: #00C851;
+    border-color:#00C851;box-shadow:0 0 20px rgba(0, 200, 81, 0.6);
+    color:#FFFFFF;
+  }
+.option.wrong{
+    background: #FF0000;
+    border-color:#FF0000;box-shadow:0 0 20px rgba(255, 0, 0, 0.6);
+    color:#FFFFFF;
+  }
+.option.disabled{cursor:default;opacity:0.7;pointer-events:none}
+  #timer{font-size:24px;font-weight:700;color:#FFD700;text-align:right}
+  #timer.low{animation:pulse 0.8s infinite;color:#FF0000}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+  #progress{height:12px;background:rgba(255,255,255,0.2);border-radius:10px;margin:20px 0;overflow:hidden;border:1px solid #555}
+  #progress-bar{height:12px;background: linear-gradient(90deg, #DAA520 0%, #FFD700 100%);border-radius:10px;width:0%;transition:width 0.4s ease}
+  #leaderboard{list-style:none;margin-top:15px}
+  #leaderboard li{
+    background:rgba(50,50,50,0.8);padding:14px;border-radius:12px;margin:10px 0;
+    display:flex;justify-content:space-between;border:1px solid #555;color:#FFFFFF;
+  }
+  #leaderboard li.you{background:rgba(218, 165, 32, 0.3);font-weight:bold;border-color:#FFD700}
+.score-text{text-align:center;font-size:26px;margin:20px 0;color:#FFD700;font-weight:700}
+  #question{margin:25px 0;font-size:23px;line-height:1.6;font-weight:600;color:#FFFFFF;}
+.timeup-note{text-align:center;color:#FF0000;font-size:16px;margin-top:8px;min-height:20px;font-weight:600}
+.top-bar{display:flex;justify-content:space-between;margin-bottom:10px;font-weight:600;font-size:17px;color:#FFD700}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="home-screen">
+    <h1>🔥 English Quiz 🔥</h1>
+    <p style="text-align:center;margin-bottom:25px;color:#FFFFFF;opacity:0.9;font-size:16px">Master Grammar & Vocabulary</p>
+    <button class="btn" onclick="startQuiz()">Start Quiz</button>
+  </div>
+  <div id="quiz-screen" class="hide">
+    <div class="top-bar">
+      <span id="q-count">1/10</span>
+      <span id="timer">60s</span>
+    </div>
+    <div id="progress"><div id="progress-bar"></div></div>
+    <h2 id="question">Question here</h2>
+    <div id="options"></div>
+    <p id="timeup-note" class="timeup-note"></p>
+    <button id="next-btn" class="btn hide" onclick="nextQuestion()">Next Question →</button>
+  </div>
+  <div id="score-screen" class="hide">
+    <h1>🎯 Result</h1>
+    <p class="score-text">Your Final Score: <span id="final-score">0</span> / <span id="total-q">10</span></p>
+    <h3 style="margin-top:20px;color:#FFD700;text-align:center;">🏆 Leaderboard</h3>
+    <ul id="leaderboard"></ul>
+    <button class="btn" onclick="restartQuiz()">Play Again</button>
+  </div>
+</div>
+<script>
+  const quizData = [
+    { question: "What is the synonym of 'Happy'?", options: ["Sad", "Joyful", "Angry"], correct: 1 },
+    { question: "Antonym of 'Big'?", options: ["Large", "Huge", "Small"], correct: 2 },
+    { question: "Correct spelling?", options: ["Recieve", "Receive", "Recive"], correct: 1 },
+    { question: "Past tense of 'Go'?", options: ["Went", "Gone", "Going"], correct: 0 },
+    { question: "She ____ to school everyday.", options: ["Go", "Goes", "Going"], correct: 1 },
+    { question: "Plural of 'Child'?", options: ["Childs", "Children", "Childes"], correct: 1 },
+    { question: "Opposite of 'Hot'?", options: ["Warm", "Cold", "Cool"], correct: 1 },
+    { question: "I have ____ apple.", options: ["A", "An", "The"], correct: 1 },
+    { question: "Synonym of 'Fast'?", options: ["Slow", "Quick", "Lazy"], correct: 1 },
+    { question: "They ____ playing cricket.", options: ["Is", "Are", "Am"], correct: 1 }
+  ];
+  const TOTAL_TIME = 60;
+  let currentQuestionIndex = 0; let score = 0; let timerInterval; let answered = false; let deadline = 0;
+  let leaderboardData = [ { name: "Amit", score: 10 }, { name: "Priya", score: 8 }, { name: "Rahul", score: 7 } ];
+  function startQuiz() {
+    document.getElementById("home-screen").classList.add("hide");
+    document.getElementById("quiz-screen").classList.remove("hide");
+    document.getElementById("score-screen").classList.add("hide");
+    currentQuestionIndex = 0; score = 0;
+    clearInterval(timerInterval); startTimer(); loadQuestion();
+  }
+  function startTimer() {
+    deadline = Date.now() + TOTAL_TIME * 1000; updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      updateTimerDisplay(remaining);
+      if (remaining <= 0) { clearInterval(timerInterval); handleTimeUp(); }
+    }, 250);
+  }
+  function updateTimerDisplay(remaining) {
+    const r = remaining === undefined? TOTAL_TIME : remaining;
+    const el = document.getElementById("timer"); el.innerText = r + "s";
+    el.classList.toggle("low", r <= 10);
+  }
+  function loadQuestion() {
+    answered = false; document.getElementById("next-btn").classList.add("hide");
+    document.getElementById("timeup-note").innerText = "";
+    const currentQuiz = quizData[currentQuestionIndex];
+    document.getElementById("q-count").innerText = (currentQuestionIndex + 1) + "/" + quizData.length;
+    document.getElementById("progress-bar").style.width = (currentQuestionIndex / quizData.length) * 100 + "%";
+    document.getElementById("question").innerText = `${currentQuestionIndex + 1}. ${currentQuiz.question}`;
+    const optionsContainer = document.getElementById("options"); optionsContainer.innerHTML = "";
+    currentQuiz.options.forEach((option, index) => {
+      const div = document.createElement("div"); div.className = "option"; div.innerText = option;
+      div.onclick = () => selectOption(div, index); optionsContainer.appendChild(div);
+    });
+  }
+  function selectOption(element, index) {
+    if (answered) return; answered = true;
+    const currentQuiz = quizData[currentQuestionIndex];
+    const optionsElements = document.querySelectorAll(".option");
+    optionsElements.forEach(el => el.classList.add("disabled"));
+    if (index === currentQuiz.correct) { element.classList.add("correct"); score++; }
+    else { element.classList.add("wrong"); optionsElements[currentQuiz.correct].classList.add("correct"); }
+    document.getElementById("next-btn").classList.remove("hide");
+  }
+  function handleTimeUp() {
+    if (!answered) {
+      answered = true; const currentQuiz = quizData[currentQuestionIndex];
+      const optionsElements = document.querySelectorAll(".option");
+      optionsElements.forEach(el => el.classList.add("disabled"));
+      optionsElements[currentQuiz.correct].classList.add("correct");
+      document.getElementById("timeup-note").innerText = "⏱ Time's Up!";
+      setTimeout(() => nextQuestion(), 1200);
+    }
+  }
+  function nextQuestion() {
+    currentQuestionIndex++;
+    if (currentQuestionIndex < quizData.length) { clearInterval(timerInterval); startTimer(); loadQuestion(); }
+    else { endQuiz(); }
+  }
+  function endQuiz() {
+    clearInterval(timerInterval);
+    document.getElementById("progress-bar").style.width = "100%";
+    document.getElementById("quiz-screen").classList.add("hide");
+    document.getElementById("score-screen").classList.remove("hide");
+    document.getElementById("final-score").innerText = score;
+    document.getElementById("total-q").innerText = quizData.length; updateLeaderboard();
+  }
+  function updateLeaderboard() {
+    const listElement = document.getElementById("leaderboard"); listElement.innerHTML = "";
+    const finalLeaderboard = [...leaderboardData, { name: "You", score: score }];
+    finalLeaderboard.sort((a, b) => b.score - a.score);
+    finalLeaderboard.forEach(user => {
+      const li = document.createElement("li");
+      if (user.name === "You") li.classList.add("you");
+      li.innerHTML = `<span>${user.name}</span> <strong>${user.score}/${quizData.length}</strong>`;
+      listElement.appendChild(li);
+    });
+  }
+  function restartQuiz() { startQuiz(); }
+</script>
+</body>
+</html>

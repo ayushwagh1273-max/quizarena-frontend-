@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>QuizArena - Mini</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{background:#f0f4f8;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px;
+       padding-top:max(20px, env(safe-area-inset-top));padding-bottom:max(20px, env(safe-area-inset-bottom));}
+  .container{background:white;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,0.1);padding:clamp(18px,5vw,30px);max-width:600px;width:100%}
+  h1{text-align:center;color:#4F46E5;margin-bottom:20px;font-size:clamp(22px,6vw,28px)}
+  .hide{display:none}
+  .btn{background:#4F46E5;color:white;border:none;padding:14px 20px;border-radius:8px;cursor:pointer;
+       font-size:16px;width:100%;margin-top:10px;touch-action:manipulation;user-select:none;
+       transition:background 0.15s, transform 0.1s}
+  .btn:hover{background:#4338CA}
+  .btn:active{transform:scale(0.97)}
+  .btn:disabled{opacity:0.6;cursor:not-allowed}
+  .option{background:#E0E7FF;color:#3730A3;padding:14px;border-radius:8px;margin:8px 0;cursor:pointer;
+          border:2px solid transparent;transition:background 0.2s;touch-action:manipulation;user-select:none;
+          font-size:clamp(14px,4vw,16px)}
+  .option:hover{background:#C7D2FE}
+  .option.correct{background:#D1FAE5;border-color:#10B981;color:#065F46}
+  .option.wrong{background:#FEE2E2;border-color:#EF4444;color:#991B1B}
+  .option.disabled{cursor:default;opacity:0.85}
+  .option:focus-visible{outline:3px solid #4F46E5;outline-offset:2px}
+  #timer{font-size:20px;font-weight:bold;color:#EF4444;text-align:right;font-variant-numeric:tabular-nums}
+  #timer.low{animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  #progress{height:8px;background:#E5E7EB;border-radius:4px;margin:15px 0;overflow:hidden}
+  #progress-bar{height:8px;background:#4F46E5;border-radius:4px;width:0%;transition:width 0.3s ease}
+  #leaderboard{list-style:none;margin-top:15px}
+  #leaderboard li{background:#F3F4F6;padding:8px;border-radius:6px;margin:5px 0;display:flex;justify-content:space-between}
+  #leaderboard li.you{background:#E0E7FF;font-weight:bold}
+  .score-text{text-align:center;font-size:18px;margin:15px 0}
+  #question{margin-bottom:15px;font-size:clamp(17px,4.5vw,20px);line-height:1.4}
+  .timeup-note{text-align:center;color:#991B1B;font-size:14px;margin-top:8px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="home-screen">
+    <h1>🏆 QuizArena</h1>
+    <p style="text-align:center;margin-bottom:20px">General Knowledge क्विझ</p>
+    <button class="btn" onclick="startQuiz()">क्विझ सुरू करा</button>
+  </div>
+
+  <div id="quiz-screen" class="hide">
+    <div style="display:flex;justify-content:space-between">
+      <span id="q-count">1/5</span>
+      <span id="timer">60s</span>
+    </div>
+    <div id="progress"><div id="progress-bar"></div></div>
+    <h2 id="question">प्रश्न इथे येईल</h2>
+    <div id="options" role="list"></div>
+    <p id="timeup-note" class="timeup-note"></p>
+    <button id="next-btn" class="btn hide" onclick="nextQuestion()">पुढील प्रश्न</button>
+  </div>
+
+  <div id="score-screen" class="hide">
+    <h1>🎯 निकाल</h1>
+    <p class="score-text">तुमचा एकूण स्कोअर: <strong id="final-score">0</strong> / <span id="total-q">5</span></p>
+
+    <h3 style="margin-top:20px;color:#3730A3;">🏆 लीडरबोर्ड (सर्वोच्च गुण)</h3>
+    <ul id="leaderboard"></ul>
+
+    <button class="btn" onclick="restartQuiz()" style="margin-top:20px;">पुन्हा खेळा</button>
+  </div>
+</div>
+
+<script>
+  // Quiz Dataset (Marathi Language)
+  const quizData = [
+    { question: "महाराष्ट्राची राजधानी कोणती आहे?", options: ["पुणे", "मुंबई", "नागपूर", "नाशिक"], correct: 1 },
+    { question: "भारताचे राष्ट्रीय फूल कोणते आहे?", options: ["गुलाब", "सूर्यफूल", "कमळ", "चाफा"], correct: 2 },
+    { question: "सूर्यमालेतील सर्वात मोठा ग्रह कोणता आहे?", options: ["पृथ्वी", "मंगळ", "शनि", "गुरु"], correct: 3 },
+    { question: "क्षेत्रफळाच्या दृष्टीने भारतातील सर्वात मोठे राज्य कोणते?", options: ["महाराष्ट्र", "राजस्थान", "मध्य प्रदेश", "उत्तर प्रदेश"], correct: 1 },
+    { question: "मराठी भाषा दिन कधी साजरा केला जातो?", options: ["१ मे", "२७ फेब्रुवारी", "१५ ऑगस्ट", "२६ जानेवारी"], correct: 1 }
+  ];
+
+  const TOTAL_TIME = 60;
+  let currentQuestionIndex = 0;
+  let score = 0;
+  let timerInterval;
+  let answered = false;
+  let deadline = 0; // timestamp-based, so backgrounded/throttled tabs don't drift
+
+  let leaderboardData = [
+    { name: "अमित", score: 5 },
+    { name: "प्रिया", score: 4 },
+    { name: "राहुल", score: 3 }
+  ];
+
+  function startQuiz() {
+    document.getElementById("home-screen").classList.add("hide");
+    document.getElementById("quiz-screen").classList.remove("hide");
+    document.getElementById("score-screen").classList.add("hide");
+
+    currentQuestionIndex = 0;
+    score = 0;
+
+    clearInterval(timerInterval);
+    startTimer();
+    loadQuestion();
+  }
+
+  function startTimer() {
+    deadline = Date.now() + TOTAL_TIME * 1000;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      updateTimerDisplay(remaining);
+      if (remaining <= 0) {
+        clearInterval(timerInterval);
+        handleTimeUp();
+      }
+    }, 250);
+  }
+
+  function updateTimerDisplay(remaining) {
+    const r = remaining === undefined ? TOTAL_TIME : remaining;
+    const el = document.getElementById("timer");
+    el.innerText = r + "s";
+    el.classList.toggle("low", r <= 10);
+  }
+
+  function loadQuestion() {
+    answered = false;
+    document.getElementById("next-btn").classList.add("hide");
+    document.getElementById("timeup-note").innerText = "";
+
+    const currentQuiz = quizData[currentQuestionIndex];
+
+    document.getElementById("q-count").innerText = (currentQuestionIndex + 1) + "/" + quizData.length;
+    const progressPercent = (currentQuestionIndex / quizData.length) * 100;
+    document.getElementById("progress-bar").style.width = progressPercent + "%";
+
+    document.getElementById("question").innerText = currentQuiz.question;
+
+    const optionsContainer = document.getElementById("options");
+    optionsContainer.innerHTML = "";
+
+    currentQuiz.options.forEach((option, index) => {
+      const div = document.createElement("div");
+      div.className = "option";
+      div.innerText = option;
+      div.tabIndex = 0;
+      div.setAttribute("role", "button");
+      div.onclick = () => selectOption(div, index);
+      div.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectOption(div, index); } };
+      optionsContainer.appendChild(div);
+    });
+  }
+
+  function selectOption(element, index) {
+    if (answered) return;
+    answered = true;
+
+    const currentQuiz = quizData[currentQuestionIndex];
+    const optionsElements = document.querySelectorAll(".option");
+    optionsElements.forEach(el => el.classList.add("disabled"));
+
+    if (index === currentQuiz.correct) {
+      element.classList.add("correct");
+      score++;
+    } else {
+      element.classList.add("wrong");
+      optionsElements[currentQuiz.correct].classList.add("correct");
+    }
+
+    document.getElementById("next-btn").classList.remove("hide");
+  }
+
+  function handleTimeUp() {
+    if (!answered) {
+      answered = true;
+      const currentQuiz = quizData[currentQuestionIndex];
+      const optionsElements = document.querySelectorAll(".option");
+      optionsElements.forEach(el => el.classList.add("disabled"));
+      optionsElements[currentQuiz.correct].classList.add("correct");
+      document.getElementById("timeup-note").innerText = "⏱ वेळ संपली!";
+      setTimeout(() => endQuiz(), 1200);
+    } else {
+      endQuiz();
+    }
+  }
+
+  function nextQuestion() {
+    currentQuestionIndex++;
+    if (currentQuestionIndex < quizData.length) {
+      clearInterval(timerInterval);
+      startTimer();
+      loadQuestion();
+    } else {
+      endQuiz();
+    }
+  }
+
+  function endQuiz() {
+    clearInterval(timerInterval);
+    document.getElementById("progress-bar").style.width = "100%";
+    document.getElementById("quiz-screen").classList.add("hide");
+    document.getElementById("score-screen").classList.remove("hide");
+
+    document.getElementById("final-score").innerText = score;
+    document.getElementById("total-q").innerText = quizData.length;
+
+    updateLeaderboard();
+  }
+
+  function updateLeaderboard() {
+    const listElement = document.getElementById("leaderboard");
+    listElement.innerHTML = "";
+
+    const finalLeaderboard = [...leaderboardData, { name: "तुम्ही (You)", score: score }];
+    finalLeaderboard.sort((a, b) => b.score - a.score);
+
+    finalLeaderboard.forEach(user => {
+      const li = document.createElement("li");
+      if (user.name.startsWith("तुम्ही")) li.classList.add("you");
+      li.innerHTML = "<span>" + user.name + "</span> <strong>" + user.score + "/" + quizData.length + "</strong>";
+      listElement.appendChild(li);
+    });
+  }
+
+  function restartQuiz() {
+    startQuiz();
+  }
+</script>
+</body>
+</html>
