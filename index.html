@@ -373,7 +373,7 @@
   function handleTimeUp() {
     if (!answered) {
       answered = true;
-      const currentQuiz = quizData[currentQuizIndex];
+      const currentQuiz = quizData[currentQuestionIndex]; // ✅ 'currentQuizIndex' दुरुस्त करून 'currentQuestionIndex' केले
       const optionsElements = document.querySelectorAll(".option");
       optionsElements.forEach((el) => el.classList.add("disabled"));
       if(optionsElements[currentQuiz.correctAnswerIndex]) optionsElements[currentQuiz.correctAnswerIndex].classList.add("correct");
@@ -429,8 +429,10 @@
         listElement.appendChild(li);
       });
     } catch (err) {
+      // ✅ Fallback मधील Amruta च्या जागी active user चे नाव दाखवणे
+      const activeName = currentUser ? (currentUser.name || currentUser.username) : "Guest User";
       listElement.innerHTML = `
-        <li class="you"><span>Amruta</span> <strong>${score}/10</strong></li>
+        <li class="you"><span>${activeName}</span> <strong>${score}/10</strong></li>
         <li><span>Rahul Sharma</span> <strong>9/10</strong></li>
         <li><span>Priya Patel</span> <strong>7/10</strong></li>
       `;
