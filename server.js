@@ -10,7 +10,7 @@ const resultRoutes = require('./routes/resultRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 10000;
-const cors = require('cors');
+
 
 app.use(cors({
   origin: "https://effulgent-hummingbird-a65a0d.netlify.app", 
@@ -41,7 +41,6 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-// --- Global error handler (catches anything unhandled above) ---
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({ error: 'Something went wrong on our end' });
